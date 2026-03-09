@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Tarragona</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@300&family=Cormorant+Garamond:wght@300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      touch-action: none;
+      user-select: none;
+    }
+
+    /* Full viewport image layer */
+    #frame-layer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #frame-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+      will-change: contents;
+    }
+
+    /* Vignette */
+    #vignette {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 85% 85% at 50% 50%, transparent 35%, rgba(0,0,0,0.5) 100%),
+        linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, transparent 20%, transparent 75%, rgba(0,0,0,0.45) 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Title - always centered, never moves */
+    #title-wrap {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      pointer-events: none;
+      gap: 0.5em;
+    }
+
+    .deco-line {
+      width: 1px;
+      height: 50px;
+      background: rgba(255,255,255,0.3);
+      opacity: 0;
+      transform: scaleY(0);
+      transform-origin: top center;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .deco-line.bottom { transform-origin: bottom center; }
+    .deco-line.visible { opacity: 1; transform: scaleY(1); }
+
+    #title {
+      font-family: 'Cormorant SC', serif;
+      font-weight: 300;
+      font-size: clamp(2.4rem, 5.5vw, 5.5rem);
+      letter-spacing: 0.4em;
+      color: rgba(255,255,255,0.9);
+      text-shadow: 0 0 60px rgba(0,0,0,0.7), 0 2px 20px rgba(0,0,0,0.5);
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 1.2s ease 0.3s, transform 1.2s ease 0.3s;
+      white-space: nowrap;
+    }
+    #title.visible { opacity: 1; transform: translateY(0); }
+
+    #subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: clamp(0.55rem, 1.1vw, 0.78rem);
+      letter-spacing: 0.65em;
+      color: rgba(255,255,255,0.4);
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity 1.4s ease 0.7s;
+    }
+    #subtitle.visible { opacity: 1; }
+
+    /* Progress bar */
+    #progress-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      height: 1.5px;
+      width: 0%;
+      background: rgba(255,255,255,0.45);
+      z-index: 20;
+    }
+
+    /* Scroll hint */
+    #scroll-hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 20;
+      opacity: 1;
+      transition: opacity 0.7s ease;
+    }
+    #scroll-hint.hidden { opacity: 0; pointer-events: none; }
+    #scroll-hint span {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.6rem;
+      letter-spacing: 0.4em;
+      color: rgba(255,255,255,0.35);
+      text-transform: uppercase;
+    }
+    .arrow-line {
+      width: 1px;
+      height: 28px;
+      background: rgba(255,255,255,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .arrow-line::after {
+      content: '';
+      position: absolute;
+      top: -100%;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255,255,255,0.7);
+      animation: slideDown 1.8s ease infinite;
+    }
+    @keyframes slideDown {
+      0%   { top: -100%; }
+      100% { top: 100%; }
+    }
+
+    /* Loading overlay */
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      transition: opacity 1s ease;
+    }
+    #loading.fade-out { opacity: 0; pointer-events: none; }
+    #loading-label {
+      font-family: 'Cormorant SC', serif;
+      font-weight: 300;
+      font-size: 1rem;
+      letter-spacing: 0.55em;
+      color: rgba(255,255,255,0.5);
+    }
+    #loading-track {
+      width: 140px;
+      height: 1px;
+      background: rgba(255,255,255,0.1);
+    }
+    #loading-fill {
+      height: 1px;
+      width: 0%;
+      background: rgba(255,255,255,0.6);
+      transition: width 0.1s linear;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading screen -->
+<div id="loading">
+  <div id="loading-label">Tarragona</div>
+  <div id="loading-track"><div id="loading-fill"></div></div>
+</div>
+
+<!-- Image layer -->
+<div id="frame-layer">
+  <img id="frame-img" src="" alt="" draggable="false" />
+</div>
+
+<!-- Vignette -->
+<div id="vignette"></div>
+
+<!-- Title -->
+<div id="title-wrap">
+  <div class="deco-line" id="line-top"></div>
+  <div id="title">Tarragona</div>
+  <div id="subtitle">Catalunya · España</div>
+  <div class="deco-line bottom" id="line-bot"></div>
+</div>
+
+<!-- UI -->
+<div id="progress-bar"></div>
+<div id="scroll-hint">
+  <span>Scroll</span>
+  <div class="arrow-line"></div>
+</div>
+
+<script>
+  // ─── CONFIG ────────────────────────────────────────
+  const TOTAL_FRAMES  = 1501;
+  const BASE_PATH     = './';
+  const IMG_PREFIX    = 'F';
+  const IMG_EXT       = '.webp';
+  const PRELOAD_AHEAD = 40;
+  const PRELOAD_BACK  = 15;
+  // Wheel delta px needed to advance 1 frame — lower = faster
+  const SENSITIVITY   = 3.5;
+
+  // ─── STATE ─────────────────────────────────────────
+  const cache     = new Array(TOTAL_FRAMES).fill(null);
+  let targetFrame = 0;
+  let dispFrame   = 0;
+  let lastDrawn   = -1;
+  let isReady     = false;
+  let hasScrolled = false;
+
+  // ─── DOM ───────────────────────────────────────────
+  const imgEl      = document.getElementById('frame-img');
+  const loadingEl  = document.getElementById('loading');
+  const loadFill   = document.getElementById('loading-fill');
+  const progressEl = document.getElementById('progress-bar');
+  const hintEl     = document.getElementById('scroll-hint');
+  const titleEl    = document.getElementById('title');
+  const subtitleEl = document.getElementById('subtitle');
+  const lineTop    = document.getElementById('line-top');
+  const lineBot    = document.getElementById('line-bot');
+
+  // ─── HELPERS ───────────────────────────────────────
+  function framePath(n) {
+    return BASE_PATH + IMG_PREFIX + String(n).padStart(4, '0') + IMG_EXT;
+  }
+
+  function loadFrame(n) {
+    if (n < 0 || n >= TOTAL_FRAMES || cache[n] !== null) return;
+    cache[n] = 'loading';
+    const img = new Image();
+    img.onload  = () => { cache[n] = img; };
+    img.onerror = () => { cache[n] = null; };
+    img.src = framePath(n);
+  }
+
+  function preloadAround(n) {
+    for (let i = -PRELOAD_BACK; i <= PRELOAD_AHEAD; i++) loadFrame(n + i);
+  }
+
+  function drawFrame(n) {
+    n = Math.max(0, Math.min(TOTAL_FRAMES - 1, n));
+    if (n === lastDrawn) return;
+
+    let img = cache[n];
+    if (!img || img === 'loading') {
+      for (let d = 1; d < 15; d++) {
+        const a = cache[n - d], b = cache[n + d];
+        if (a && a !== 'loading') { img = a; break; }
+        if (b && b !== 'loading') { img = b; break; }
+      }
+    }
+    if (!img || img === 'loading') return;
+
+    imgEl.src = img.src;
+    lastDrawn = n;
+  }
+
+  // ─── ANIMATION LOOP ────────────────────────────────
+  function tick() {
+    requestAnimationFrame(tick);
+    if (!isReady) return;
+
+    dispFrame += (targetFrame - dispFrame) * 0.14;
+    const frame = Math.round(dispFrame);
+    drawFrame(frame);
+    preloadAround(frame);
+
+    progressEl.style.width = ((targetFrame / (TOTAL_FRAMES - 1)) * 100).toFixed(2) + '%';
+  }
+
+  // ─── INPUT: WHEEL ──────────────────────────────────
+  window.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (!isReady) return;
+    if (!hasScrolled) { hasScrolled = true; hintEl.classList.add('hidden'); }
+    targetFrame = Math.max(0, Math.min(TOTAL_FRAMES - 1, targetFrame + e.deltaY / SENSITIVITY));
+  }, { passive: false });
+
+  // ─── INPUT: TOUCH ──────────────────────────────────
+  let touchY = null;
+  window.addEventListener('touchstart', (e) => {
+    touchY = e.touches[0].clientY;
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (!isReady || touchY === null) return;
+    const dy = touchY - e.touches[0].clientY;
+    touchY = e.touches[0].clientY;
+    if (!hasScrolled && Math.abs(dy) > 2) { hasScrolled = true; hintEl.classList.add('hidden'); }
+    targetFrame = Math.max(0, Math.min(TOTAL_FRAMES - 1, targetFrame + dy / (SENSITIVITY * 0.55)));
+  }, { passive: false });
+
+  window.addEventListener('touchend', () => { touchY = null; });
+
+  // ─── INPUT: KEYBOARD ───────────────────────────────
+  window.addEventListener('keydown', (e) => {
+    if (!isReady) return;
+    const step = e.shiftKey ? 60 : 12;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      targetFrame = Math.min(TOTAL_FRAMES - 1, targetFrame + step);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      targetFrame = Math.max(0, targetFrame - step);
+    }
+  });
+
+  // ─── INITIAL PRELOAD ───────────────────────────────
+  const INIT_FRAMES = 60;
+  let loadedCount = 0;
+
+  function onInitLoaded() {
+    loadedCount++;
+    loadFill.style.width = Math.round((loadedCount / INIT_FRAMES) * 100) + '%';
+    if (loadedCount >= INIT_FRAMES) {
+      setTimeout(() => {
+        loadingEl.classList.add('fade-out');
+        setTimeout(() => { loadingEl.style.display = 'none'; }, 1000);
+        isReady = true;
+        drawFrame(0);
+        setTimeout(() => {
+          lineTop.classList.add('visible');
+          lineBot.classList.add('visible');
+          titleEl.classList.add('visible');
+          subtitleEl.classList.add('visible');
+        }, 200);
+        // Background-load the rest
+        let bg = INIT_FRAMES;
+        function bgBatch() {
+          if (bg >= TOTAL_FRAMES) return;
+          const end = Math.min(bg + 30, TOTAL_FRAMES);
+          for (let i = bg; i < end; i++) loadFrame(i);
+          bg = end;
+          setTimeout(bgBatch, 150);
+        }
+        bgBatch();
+      }, 400);
+    }
+  }
+
+  for (let i = 0; i < INIT_FRAMES; i++) {
+    cache[i] = 'loading';
+    const img = new Image();
+    img.onload  = () => { cache[i] = img; onInitLoaded(); };
+    img.onerror = () => { cache[i] = null; onInitLoaded(); };
+    img.src = framePath(i);
+  }
+
+  tick();
+</script>
+</body>
+</html>
